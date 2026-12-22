@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#172844">
+  <meta name="theme-color" content="#fff5e4">
   <meta name="apple-mobile-web-app-title" content="PfinancE">
 
   <title>PfinancE</title>
@@ -11,17 +11,17 @@
   <style>
     :root {
       color-scheme: light;
-      --background: #f3f6fb;
+      --background: #fffaf1;
       --surface: #ffffff;
-      --text: #19263d;
-      --muted: #6c7b92;
-      --primary: #315ce8;
-      --primary-dark: #244ac2;
-      --primary-light: #edf2ff;
-      --border: #e5ebf3;
+      --text: #3b2a19;
+      --muted: #806e5b;
+      --primary: #c75b00;
+      --primary-dark: #9e4600;
+      --primary-light: #fff0d7;
+      --border: #f2e2cd;
       --positive: #16865c;
-      --negative: #c63849;
-      --shadow: 0 8px 28px rgba(31, 49, 86, 0.07);
+      --negative: #bd3443;
+      --shadow: 0 8px 28px rgba(120, 75, 20, 0.08);
     }
 
     * {
@@ -38,7 +38,7 @@
       background:
         radial-gradient(
           circle at top right,
-          #e5ecff 0,
+          #ffedbc 0,
           transparent 340px
         ),
         var(--background);
@@ -55,26 +55,6 @@
       width: 100%;
       max-width: 760px;
       margin: 0 auto;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .brand-icon {
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-      width: 50px;
-      height: 50px;
-      border-radius: 16px;
-      background: linear-gradient(135deg, #315ce8, #7590ff);
-      color: white;
-      font-size: 1.5rem;
-      font-weight: 800;
-      box-shadow: 0 8px 20px rgba(49, 92, 232, 0.22);
     }
 
     h1 {
@@ -105,7 +85,7 @@
       gap: 6px;
       margin: 24px 0 18px;
       padding: 5px;
-      background: #e8edf6;
+      background: #f8ead5;
       border-radius: 16px;
     }
 
@@ -115,14 +95,14 @@
       min-height: 46px;
       padding: 10px 8px;
       background: transparent;
-      color: #61718a;
+      color: #80654b;
       font-size: 0.92rem;
     }
 
-    .tabs button[aria-selected="true"] {
+    .tabs button[aria-pressed="true"] {
       background: var(--surface);
       color: var(--primary);
-      box-shadow: 0 3px 10px rgba(31, 49, 86, 0.1);
+      box-shadow: 0 3px 10px rgba(120, 75, 20, 0.12);
     }
 
     [hidden] {
@@ -132,7 +112,7 @@
     .box,
     .card {
       background: var(--surface);
-      border: 1px solid rgba(225, 232, 243, 0.85);
+      border: 1px solid var(--border);
       border-radius: 20px;
       padding: 20px;
       margin: 16px 0;
@@ -140,7 +120,7 @@
     }
 
     .card {
-      border-top: 4px solid #9eb2ff;
+      border-top: 4px solid #ffb23e;
     }
 
     .card h2 {
@@ -151,8 +131,12 @@
 
     .grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 14px;
+    }
+
+    .grid > div {
+      min-width: 0;
     }
 
     .full {
@@ -162,7 +146,7 @@
     label {
       display: block;
       margin-bottom: 6px;
-      color: #52627a;
+      color: #705b46;
       font-size: 0.82rem;
       font-weight: 700;
     }
@@ -179,20 +163,31 @@
 
     input,
     select {
+      min-width: 0;
+      max-width: 100%;
       padding: 11px 12px;
-      border: 1px solid #dce4ef;
-      background: #f9fbfe;
+      border: 1px solid #eadbc7;
+      background: #fffdf9;
       color: var(--text);
     }
 
+    input[type="date"] {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
     input::placeholder {
-      color: #a2aec0;
+      color: #b9a795;
     }
 
     input:focus,
     select:focus {
-      outline: 3px solid rgba(49, 92, 232, 0.17);
-      border-color: var(--primary);
+      outline: 3px solid rgba(232, 121, 0, 0.2);
+      border-color: #d66a00;
       background: #fff;
     }
 
@@ -214,7 +209,7 @@
     }
 
     button:focus-visible {
-      outline: 3px solid #91a8ff;
+      outline: 3px solid #f5a623;
       outline-offset: 3px;
     }
 
@@ -229,7 +224,7 @@
     }
 
     button.secondary:hover {
-      background: #dfe8ff;
+      background: #ffe1ad;
     }
 
     button.danger {
@@ -261,7 +256,7 @@
     }
 
     .row span:first-child {
-      color: #64748b;
+      color: #806e5b;
     }
 
     .row span:last-child {
@@ -315,7 +310,7 @@
       }
 
       .grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
 
       .full {
@@ -331,13 +326,10 @@
 
 <body>
 <main>
-  <div class="brand">
-    <div class="brand-icon" aria-hidden="true">P</div>
-    <div>
-      <h1>PfinancE</h1>
-      <div class="muted">Le tue finanze, in un solo posto</div>
-    </div>
-  </div>
+  <header>
+    <h1>PfinancE</h1>
+    <div class="muted">Le tue finanze, in un solo posto</div>
+  </header>
 
   <nav class="tabs" aria-label="Sezioni dell'app">
     <button
@@ -462,9 +454,9 @@
 
       <p class="muted">
         Associa un simbolo Alpha Vantage nella scheda del titolo.
-        Puoi aggiornare i prezzi con il pulsante oppure lasciare che
-        l’app li controlli mentre è aperta, al massimo una volta
-        ogni 24 ore per titolo.
+        Puoi aggiornare i prezzi con il pulsante. L’app li controlla
+        anche mentre è aperta, al massimo una volta ogni 24 ore
+        per titolo, esclusi gli aggiornamenti manuali.
       </p>
 
       <div class="buttons">
@@ -515,7 +507,7 @@
     </section>
   </div>
 
-  <!-- BACKUP COMUNE -->
+  <!-- BACKUP -->
   <section class="box">
     <h2>💾 Backup manuale</h2>
 
@@ -583,7 +575,7 @@ const operationError = document.getElementById("operationError");
 const priceStatus = document.getElementById("priceStatus");
 
 /* =========================
-   SCHEDE
+   NAVIGAZIONE
 ========================= */
 
 function selectTab(which) {
@@ -835,7 +827,7 @@ function validateData(candidate) {
       throw new Error("Il file contiene un’operazione non valida.");
     }
 
-    // I backup precedenti possono non contenere il campo ISIN.
+    // I backup precedenti possono non contenere l'ISIN.
     if (
       op.isin !== undefined &&
       op.isin !== "" &&
@@ -876,6 +868,7 @@ function validateData(candidate) {
     }
   }
 
+  // I backup precedenti possono non contenere i saldi.
   const finances = candidate.finances === undefined
     ? {}
     : candidate.finances;
@@ -1723,11 +1716,12 @@ async function updatePrices(force) {
           throw new Error("Prezzo ricevuto non valido.");
         }
 
+        // Non sovrascrive modifiche effettuate durante la richiesta.
         if (revision !== requestRevision) {
           failed++;
           lastError =
             "I dati sono cambiati durante l’aggiornamento. Riprova.";
-          continue;
+          break;
         }
 
         const latestInfo = data.market[position.key];
