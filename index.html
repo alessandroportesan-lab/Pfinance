@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fff5e4">
   <meta name="apple-mobile-web-app-title" content="PfinancE">
-
   <title>PfinancE</title>
 
   <style>
@@ -68,6 +67,11 @@
       margin: 0 0 12px;
       font-size: 1.15rem;
       letter-spacing: -0.025em;
+    }
+
+    h3 {
+      margin: 0 0 10px;
+      font-size: 1rem;
     }
 
     p {
@@ -256,7 +260,7 @@
     }
 
     .row span:first-child {
-      color: #806e5b;
+      color: var(--muted);
     }
 
     .row span:last-child {
@@ -363,7 +367,7 @@
     </button>
   </nav>
 
-  <!-- INVESTIMENTI -->
+  <!-- SCHEDA INVESTIMENTI -->
   <div id="panelInvestimenti">
     <section class="box">
       <h2>Nuova operazione</h2>
@@ -512,8 +516,25 @@
     </p>
   </div>
 
-  <!-- CONTI -->
+  <!-- SCHEDA CONTI -->
   <div id="panelConti" hidden>
+    <section class="box">
+      <h2>📊 Andamento conti e risparmi</h2>
+
+      <div id="financePerformance"></div>
+
+      <p class="muted">
+        Il grafico mostra il totale dei saldi inseriti, in euro.
+        Si aggiorna quando apri l’app o modifichi un saldo.
+        Non ricostruisce i dati precedenti all’attivazione.
+      </p>
+
+      <p class="muted">
+        La variazione non è un rendimento: comprende anche versamenti,
+        prelievi e cambiamenti nei conti inclusi.
+      </p>
+    </section>
+
     <section class="box">
       <h2>Liquidità e risparmi</h2>
 
@@ -537,7 +558,7 @@
 
     <p class="muted">
       Il backup contiene investimenti, prezzi, ISIN, saldi e cronologia
-      dell’andamento. Salvalo su Google Drive, iCloud o dove preferisci.
+      dei grafici. Salvalo su Google Drive, iCloud o dove preferisci.
       Il ripristino sostituisce i dati presenti su questo dispositivo.
     </p>
 
@@ -572,6 +593,7 @@ const API_KEY_STORAGE = "investimenti_alpha_vantage_key";
 
 const EPSILON = 1e-9;
 const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_HISTORY = 10000;
 const CURRENCIES = ["EUR", "USD", "GBP", "CHF"];
 
 const FINANCE_ACCOUNTS = [
@@ -588,7 +610,8 @@ let data = {
   quotes: {},
   market: {},
   finances: {},
-  performanceHistory: []
+  performanceHistory: [],
+  financeHistory: []
 };
 
 let revision = 0;
@@ -630,14 +653,16 @@ document.getElementById("tabConti").addEventListener(
    FUNZIONI GENERALI
 ========================= */
 
-function todayLocal() {
-  const now = new Date();
-
+function dateString(date) {
   return (
-    now.getFullYear() + "-" +
-    String(now.getMonth() + 1).padStart(2, "0") + "-" +
-    String(now.getDate()).padStart(2, "0")
+    date.getFullYear() + "-" +
+    String(date.getMonth() + 1).padStart(2, "0") + "-" +
+    String(date.getDate()).padStart(2, "0")
   );
+}
+
+function todayLocal() {
+  return dateString(new Date());
 }
 
 document.getElementById("date").value = todayLocal();
@@ -712,6 +737,35 @@ function sortedOperations(operations) {
   return operations.slice().sort(function (a, b) {
     return a.date.localeCompare(b.date) || a.order - b.order;
   });
+}
+
+function sixMonthsAgo() {
+  const now = new Date();
+
+  const target = new Date(
+    now.getFullYear(),
+    now.getMonth() - 6,
+    1
+  );
+
+  const lastDay = new Date(
+    target.getFullYear(),
+    target.getMonth() + 1,
+    0
+  ).getDate();
+
+  target.setDate(Math.min(now.getDate(), lastDay));
+  return dateString(target);
+}
+
+function recentPoints(history) {
+  const cutoff = sixMonthsAgo();
+  const today = todayLocal();
+
+  return history
+    .filter(point => point.date >= cutoff && point.date <= today)
+    .slice()
+    .sort((a, b) => a.date.localeCompare(b.date));
 }
 
 function saveData(nextData, restoring = false) {
@@ -821,6 +875,48 @@ function calculate(operations) {
    VALIDAZIONE DATI
 ========================= */
 
+function validateHistory(history, type) {
+  if (!Array.isArray(history) || history.length > MAX_HISTORY) {
+    throw new Error("La cronologia del grafico non è valida.");
+  }
+
+  const dates = new Set();
+
+  for (const point of history) {
+    if (
+      !point ||
+      typeof point !== "object" ||
+      !validDate(point.date) ||
+      dates.has(point.date)
+    ) {
+      throw new Error("Il backup contiene una data non valida nel grafico.");
+    }
+
+    if (
+      type === "investment" &&
+      !Number.isFinite(point.percentage)
+    ) {
+      throw new Error("Il backup contiene una percentuale non valida.");
+    }
+
+    if (
+      type === "finance" &&
+      (
+        !Number.isFinite(point.total) ||
+        !Number.isInteger(point.included) ||
+        point.included < 1 ||
+        point.included > FINANCE_ACCOUNTS.length
+      )
+    ) {
+      throw new Error("Il backup contiene un totale dei conti non valido.");
+    }
+
+    dates.add(point.date);
+  }
+
+  return history;
+}
+
 function validateData(candidate) {
   if (
     !candidate ||
@@ -859,7 +955,6 @@ function validateData(candidate) {
       throw new Error("Il file contiene un’operazione non valida.");
     }
 
-    // I backup precedenti possono non contenere l'ISIN.
     if (
       op.isin !== undefined &&
       op.isin !== "" &&
@@ -900,7 +995,6 @@ function validateData(candidate) {
     }
   }
 
-  // I backup precedenti possono non contenere i saldi.
   const finances = candidate.finances === undefined
     ? {}
     : candidate.finances;
@@ -932,36 +1026,20 @@ function validateData(candidate) {
     }
   }
 
-  // I backup precedenti possono non contenere il grafico.
-  const performanceHistory =
+  // I backup precedenti possono non contenere queste cronologie.
+  const performanceHistory = validateHistory(
     candidate.performanceHistory === undefined
       ? []
-      : candidate.performanceHistory;
+      : candidate.performanceHistory,
+    "investment"
+  );
 
-  if (
-    !Array.isArray(performanceHistory) ||
-    performanceHistory.length > 10000
-  ) {
-    throw new Error("La cronologia dell’andamento non è valida.");
-  }
-
-  const performanceDates = new Set();
-
-  for (const point of performanceHistory) {
-    if (
-      !point ||
-      typeof point !== "object" ||
-      !validDate(point.date) ||
-      !Number.isFinite(point.percentage) ||
-      performanceDates.has(point.date)
-    ) {
-      throw new Error(
-        "Il backup contiene dati di andamento non validi."
-      );
-    }
-
-    performanceDates.add(point.date);
-  }
+  const financeHistory = validateHistory(
+    candidate.financeHistory === undefined
+      ? []
+      : candidate.financeHistory,
+    "finance"
+  );
 
   const check = calculate(candidate.operations);
 
@@ -974,7 +1052,8 @@ function validateData(candidate) {
     quotes: candidate.quotes,
     market: market,
     finances: finances,
-    performanceHistory: performanceHistory
+    performanceHistory: performanceHistory,
+    financeHistory: financeHistory
   };
 }
 
@@ -996,7 +1075,7 @@ try {
 }
 
 /* =========================
-   ANDAMENTO DEL PORTAFOGLIO
+   RIEPILOGHI E CRONOLOGIE
 ========================= */
 
 function performanceSummary(positions, quotes) {
@@ -1027,7 +1106,6 @@ function performanceSummary(positions, quotes) {
   );
 
   const result = currentValue - invested;
-
   let percentage = null;
 
   if (
@@ -1053,230 +1131,263 @@ function performanceSummary(positions, quotes) {
   };
 }
 
-// Salva al massimo un punto per data. Se i dati cambiano nello
-// stesso giorno, il punto viene aggiornato.
-function recordPerformance() {
-  if (storageBlocked) return;
+function financeSummary(finances) {
+  let total = 0;
+  let included = 0;
 
-  const result = calculate(data.operations);
-  if (result.error) return;
+  for (const account of FINANCE_ACCOUNTS) {
+    const entry = finances[account.id];
 
-  const summary = performanceSummary(result.positions, data.quotes);
-
-  if (summary.percentage === null) return;
-
-  const today = todayLocal();
-  const history = Array.isArray(data.performanceHistory)
-    ? data.performanceHistory.slice()
-    : [];
-
-  const index = history.findIndex(point => point.date === today);
-
-  if (
-    index !== -1 &&
-    history[index].percentage === summary.percentage
-  ) {
-    return;
+    if (entry && Number.isFinite(entry.amount)) {
+      total += entry.amount;
+      included++;
+    }
   }
 
-  const point = {
-    date: today,
-    percentage: summary.percentage
-  };
+  return { total, included };
+}
+
+function upsertDailyPoint(history, point) {
+  const next = history.slice();
+  const index = next.findIndex(item => item.date === point.date);
 
   if (index === -1) {
-    history.push(point);
+    next.push(point);
   } else {
-    history[index] = point;
+    next[index] = point;
   }
 
-  history.sort((a, b) => a.date.localeCompare(b.date));
+  next.sort((a, b) => a.date.localeCompare(b.date));
+  return next.slice(-MAX_HISTORY);
+}
 
-  saveData({
-    ...data,
-    performanceHistory: history.slice(-10000)
+// Registra o aggiorna un punto per il giorno corrente.
+// I punti vengono salvati soltanto se ci sono dati disponibili.
+function recordHistories() {
+  if (storageBlocked) return;
+
+  const today = todayLocal();
+  const calculation = calculate(data.operations);
+
+  let performanceHistory = data.performanceHistory || [];
+  let financeHistory = data.financeHistory || [];
+  let changed = false;
+
+  if (!calculation.error) {
+    const investment = performanceSummary(
+      calculation.positions,
+      data.quotes
+    );
+
+    if (investment.percentage !== null) {
+      const existing = performanceHistory.find(
+        point => point.date === today
+      );
+
+      if (
+        !existing ||
+        existing.percentage !== investment.percentage
+      ) {
+        performanceHistory = upsertDailyPoint(
+          performanceHistory,
+          {
+            date: today,
+            percentage: investment.percentage
+          }
+        );
+
+        changed = true;
+      }
+    }
+  }
+
+  const finances = financeSummary(data.finances || {});
+
+  if (finances.included > 0 && Number.isFinite(finances.total)) {
+    const existing = financeHistory.find(
+      point => point.date === today
+    );
+
+    if (
+      !existing ||
+      existing.total !== finances.total ||
+      existing.included !== finances.included
+    ) {
+      financeHistory = upsertDailyPoint(
+        financeHistory,
+        {
+          date: today,
+          total: finances.total,
+          included: finances.included
+        }
+      );
+
+      changed = true;
+    }
+  }
+
+  if (changed) {
+    saveData({
+      ...data,
+      performanceHistory,
+      financeHistory
+    });
+  }
+}
+
+/* =========================
+   GRAFICI
+========================= */
+
+function renderChart(points, valueKey, label, formatter) {
+  if (points.length === 0) {
+    return '<p class="muted">Non ci sono ancora punti registrati.</p>';
+  }
+
+  const width = 600;
+  const height = 220;
+  const left = 95;
+  const right = 20;
+  const top = 20;
+  const bottom = 40;
+
+  const values = points.map(point => point[valueKey]);
+  const minValue = Math.min(...values);
+  const maxValue = Math.max(...values);
+  const range = maxValue - minValue;
+
+  // Evita una scala nulla quando tutti i valori sono identici.
+  const padding = range > 0
+    ? range * 0.12
+    : Math.max(Math.abs(maxValue) * 0.05, 1);
+
+  const chartMin = minValue - padding;
+  const chartMax = maxValue + padding;
+
+  const cutoff = sixMonthsAgo();
+  const today = todayLocal();
+
+  const startTime = Date.parse(cutoff + "T00:00:00Z");
+  const endTime = Date.parse(today + "T00:00:00Z");
+  const timeRange = Math.max(endTime - startTime, 1);
+
+  function xFor(date) {
+    const time = Date.parse(date + "T00:00:00Z");
+
+    return left +
+      ((time - startTime) / timeRange) *
+      (width - left - right);
+  }
+
+  function yFor(value) {
+    return top +
+      ((chartMax - value) / (chartMax - chartMin)) *
+      (height - top - bottom);
+  }
+
+  const coordinates = points.map(function (point) {
+    return {
+      x: xFor(point.date),
+      y: yFor(point[valueKey])
+    };
   });
+
+  const path = coordinates.map(function (point, index) {
+    return (
+      (index === 0 ? "M " : "L ") +
+      point.x.toFixed(2) + " " +
+      point.y.toFixed(2)
+    );
+  }).join(" ");
+
+  const last = coordinates[coordinates.length - 1];
+
+  return `
+    <div class="chart-wrap">
+      <svg
+        viewBox="0 0 ${width} ${height}"
+        role="img"
+        aria-label="${escapeHtml(label)}"
+      >
+        <line
+          x1="${left}"
+          y1="${height - bottom}"
+          x2="${width - right}"
+          y2="${height - bottom}"
+          stroke="#d9c5a6"
+        />
+
+        <text
+          x="${left - 8}"
+          y="${top + 5}"
+          text-anchor="end"
+          font-size="12"
+          fill="#806e5b"
+        >${escapeHtml(formatter(chartMax))}</text>
+
+        <text
+          x="${left - 8}"
+          y="${height - bottom}"
+          text-anchor="end"
+          font-size="12"
+          fill="#806e5b"
+        >${escapeHtml(formatter(chartMin))}</text>
+
+        <path
+          d="${path}"
+          fill="none"
+          stroke="#c75b00"
+          stroke-width="3"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+
+        <circle
+          cx="${last.x.toFixed(2)}"
+          cy="${last.y.toFixed(2)}"
+          r="5"
+          fill="#c75b00"
+        />
+
+        <text
+          x="${left}"
+          y="${height - 10}"
+          text-anchor="start"
+          font-size="12"
+          fill="#806e5b"
+        >${escapeHtml(cutoff)}</text>
+
+        <text
+          x="${width - right}"
+          y="${height - 10}"
+          text-anchor="end"
+          font-size="12"
+          fill="#806e5b"
+        >${escapeHtml(today)}</text>
+      </svg>
+    </div>
+
+    <p class="muted">
+      ${points.length}
+      ${points.length === 1 ? "giorno registrato" : "giorni registrati"}
+      negli ultimi sei mesi. La linea collega i punti disponibili;
+      nei giorni mancanti non sono stati registrati dati.
+    </p>
+  `;
 }
 
-function sixMonthsAgo() {
-  const now = new Date();
-
-  // Partendo dal primo giorno del mese si evita che, ad esempio,
-  // il 31 faccia saltare accidentalmente un mese.
-  const target = new Date(
-    now.getFullYear(),
-    now.getMonth() - 6,
-    1
-  );
-
-  const lastDay = new Date(
-    target.getFullYear(),
-    target.getMonth() + 1,
-    0
-  ).getDate();
-
-  target.setDate(Math.min(now.getDate(), lastDay));
-
-  return (
-    target.getFullYear() + "-" +
-    String(target.getMonth() + 1).padStart(2, "0") + "-" +
-    String(target.getDate()).padStart(2, "0")
-  );
-}
-
-function renderPerformance(positions) {
+function renderInvestmentPerformance(positions) {
   const container = document.getElementById("portfolioPerformance");
   const summary = performanceSummary(positions, data.quotes);
-  const today = todayLocal();
-  const cutoff = sixMonthsAgo();
-
-  const history = Array.isArray(data.performanceHistory)
-    ? data.performanceHistory
-    : [];
-
-  const points = history
-    .filter(point => point.date >= cutoff && point.date <= today)
-    .slice()
-    .sort((a, b) => a.date.localeCompare(b.date));
-
-  let chart = "";
-
-  if (points.length === 0) {
-    chart = `
-      <p class="muted">
-        Nessun punto registrato. Inserisci un prezzo per almeno
-        un titolo aperto in euro.
-      </p>
-    `;
-  } else {
-    const width = 600;
-    const height = 220;
-    const left = 65;
-    const right = 20;
-    const top = 20;
-    const bottom = 40;
-
-    const values = points.map(point => point.percentage);
-    const minValue = Math.min(0, ...values);
-    const maxValue = Math.max(0, ...values);
-    const range = maxValue - minValue || 1;
-    const padding = Math.max(range * 0.12, 1);
-
-    const chartMin = minValue - padding;
-    const chartMax = maxValue + padding;
-
-    const startTime = Date.parse(cutoff + "T00:00:00Z");
-    const endTime = Date.parse(today + "T00:00:00Z");
-    const timeRange = Math.max(endTime - startTime, 1);
-
-    function xFor(date) {
-      const time = Date.parse(date + "T00:00:00Z");
-
-      return left +
-        ((time - startTime) / timeRange) *
-        (width - left - right);
-    }
-
-    function yFor(value) {
-      return top +
-        ((chartMax - value) / (chartMax - chartMin)) *
-        (height - top - bottom);
-    }
-
-    const coordinates = points.map(function (point) {
-      return {
-        x: xFor(point.date),
-        y: yFor(point.percentage)
-      };
-    });
-
-    const path = coordinates.map(function (point, index) {
-      return (
-        (index === 0 ? "M " : "L ") +
-        point.x.toFixed(2) + " " +
-        point.y.toFixed(2)
-      );
-    }).join(" ");
-
-    const zeroY = yFor(0);
-    const last = coordinates[coordinates.length - 1];
-
-    chart = `
-      <div class="chart-wrap">
-        <svg
-          viewBox="0 0 ${width} ${height}"
-          role="img"
-          aria-label="Andamento percentuale registrato negli ultimi sei mesi"
-        >
-          <line
-            x1="${left}"
-            y1="${zeroY.toFixed(2)}"
-            x2="${width - right}"
-            y2="${zeroY.toFixed(2)}"
-            stroke="#d9c5a6"
-            stroke-dasharray="5 5"
-          />
-
-          <text
-            x="${left - 8}"
-            y="${top + 5}"
-            text-anchor="end"
-            font-size="12"
-            fill="#806e5b"
-          >${escapeHtml(percent(chartMax))}</text>
-
-          <text
-            x="${left - 8}"
-            y="${height - bottom}"
-            text-anchor="end"
-            font-size="12"
-            fill="#806e5b"
-          >${escapeHtml(percent(chartMin))}</text>
-
-          <path
-            d="${path}"
-            fill="none"
-            stroke="#c75b00"
-            stroke-width="3"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-
-          <circle
-            cx="${last.x.toFixed(2)}"
-            cy="${last.y.toFixed(2)}"
-            r="5"
-            fill="#c75b00"
-          />
-
-          <text
-            x="${left}"
-            y="${height - 10}"
-            text-anchor="start"
-            font-size="12"
-            fill="#806e5b"
-          >${escapeHtml(cutoff)}</text>
-
-          <text
-            x="${width - right}"
-            y="${height - 10}"
-            text-anchor="end"
-            font-size="12"
-            fill="#806e5b"
-          >${escapeHtml(today)}</text>
-        </svg>
-      </div>
-
-      <p class="muted">
-        ${points.length}
-        ${points.length === 1 ? "giorno registrato" : "giorni registrati"}
-        negli ultimi sei mesi. La linea collega i punti disponibili:
-        non rappresenta prezzi registrati nei giorni mancanti.
-      </p>
-    `;
-  }
-
+  const points = recentPoints(data.performanceHistory || []);
   const available = summary.percentage !== null;
+
+  const chart = renderChart(
+    points,
+    "percentage",
+    "Andamento percentuale degli investimenti negli ultimi sei mesi",
+    value => percent(value)
+  );
 
   container.innerHTML = `
     <div class="total">
@@ -1314,8 +1425,94 @@ function renderPerformance(positions) {
 
     <p class="muted">
       È una variazione rispetto al costo delle posizioni considerate,
-      non un rendimento ponderato nel tempo. Acquisti, vendite
-      e cambiamenti nei titoli inclusi possono modificarla.
+      non un rendimento ponderato nel tempo. Acquisti, vendite e
+      cambiamenti nei titoli inclusi possono modificarla.
+    </p>
+
+    ${chart}
+  `;
+}
+
+function renderFinancePerformance() {
+  const container = document.getElementById("financePerformance");
+  const summary = financeSummary(data.finances || {});
+  const points = recentPoints(data.financeHistory || []);
+
+  const first = points.length ? points[0] : null;
+  const last = points.length ? points[points.length - 1] : null;
+
+  let difference = null;
+  let variation = null;
+
+  if (first && last) {
+    difference = last.total - first.total;
+
+    // La percentuale è mostrata solo con una base positiva.
+    if (first.total > 0) {
+      const calculated = (difference / first.total) * 100;
+
+      if (Number.isFinite(calculated)) {
+        variation = calculated;
+      }
+    }
+  }
+
+  const chart = renderChart(
+    points,
+    "total",
+    "Andamento del totale dei conti negli ultimi sei mesi",
+    value => money(value, "EUR")
+  );
+
+  container.innerHTML = `
+    <div class="total">
+      <div class="row">
+        <span>Totale attuale inserito</span>
+        <span>
+          ${summary.included
+            ? money(summary.total, "EUR")
+            : "Non disponibile"}
+        </span>
+      </div>
+
+      <div class="row">
+        <span>Primo valore nel periodo</span>
+        <span>
+          ${first
+            ? money(first.total, "EUR") + " · " + escapeHtml(first.date)
+            : "—"}
+        </span>
+      </div>
+
+      <div class="row">
+        <span>Variazione nel periodo</span>
+        <span class="${difference === null ? "" : valueClass(difference)}">
+          ${difference === null ? "—" : money(difference, "EUR")}
+        </span>
+      </div>
+
+      <div class="row">
+        <span>Variazione percentuale</span>
+        <span class="${variation === null ? "" : valueClass(variation)}">
+          ${variation === null ? "Non disponibile" : percent(variation)}
+        </span>
+      </div>
+    </div>
+
+    <p class="muted">
+      Saldi attualmente inseriti: ${summary.included} di
+      ${FINANCE_ACCOUNTS.length}.
+      ${first
+        ? "Nel primo punto registrato erano inclusi " +
+          first.included + " saldi."
+        : ""}
+    </p>
+
+    <p class="muted">
+      La variazione confronta il primo e l’ultimo punto registrati nel
+      periodo. Se il primo totale è zero o negativo, la percentuale
+      non viene calcolata. Aggiungere o rimuovere un saldo può cambiare
+      il totale anche senza un movimento reale.
     </p>
 
     ${chart}
@@ -1329,18 +1526,11 @@ function renderPerformance(positions) {
 function renderFinance() {
   const container = document.getElementById("financeAccounts");
   const finances = data.finances || {};
-
-  let total = 0;
-  let inserted = 0;
+  const summary = financeSummary(finances);
 
   const rows = FINANCE_ACCOUNTS.map(function (account) {
     const entry = finances[account.id];
     const hasBalance = entry && Number.isFinite(entry.amount);
-
-    if (hasBalance) {
-      total += entry.amount;
-      inserted++;
-    }
 
     let updatedText = "";
 
@@ -1385,11 +1575,13 @@ function renderFinance() {
     <div class="total">
       <div class="row">
         <span><strong>Totale saldi inseriti</strong></span>
-        <span>${inserted ? money(total, "EUR") : "—"}</span>
+        <span>
+          ${summary.included ? money(summary.total, "EUR") : "—"}
+        </span>
       </div>
 
       <p class="muted">
-        ${inserted} di ${FINANCE_ACCOUNTS.length} saldi inseriti.
+        ${summary.included} di ${FINANCE_ACCOUNTS.length} saldi inseriti.
       </p>
     </div>
   `;
@@ -1450,6 +1642,7 @@ document.getElementById("financeAccounts").addEventListener(
     }
 
     if (saveData({ ...data, finances })) {
+      recordHistories();
       render();
     }
   }
@@ -1461,6 +1654,7 @@ document.getElementById("financeAccounts").addEventListener(
 
 function render() {
   renderFinance();
+  renderFinancePerformance();
 
   const portfolio = document.getElementById("portfolio");
   const history = document.getElementById("history");
@@ -1473,7 +1667,7 @@ function render() {
     return;
   }
 
-  renderPerformance(result.positions);
+  renderInvestmentPerformance(result.positions);
 
   const positions = Object.values(result.positions)
     .sort((a, b) => a.name.localeCompare(b.name, "it"));
@@ -1697,7 +1891,7 @@ document.getElementById("portfolio").addEventListener(
       }
 
       if (saveData({ ...data, market, quotes })) {
-        recordPerformance();
+        recordHistories();
         render();
 
         priceStatus.textContent = symbol
@@ -1747,7 +1941,7 @@ document.getElementById("portfolio").addEventListener(
         quotes: { ...data.quotes, [key]: quote },
         market: market
       })) {
-        recordPerformance();
+        recordHistories();
         render();
       }
     }
@@ -1778,7 +1972,7 @@ document.getElementById("history").addEventListener(
     }
 
     if (saveData({ ...data, operations })) {
-      recordPerformance();
+      recordHistories();
       render();
     }
   }
@@ -1857,7 +2051,7 @@ form.addEventListener("submit", function (event) {
     document.getElementById("price").value = "";
     document.getElementById("fees").value = "0";
 
-    recordPerformance();
+    recordHistories();
     render();
   }
 });
@@ -1944,7 +2138,7 @@ document.getElementById("backupFile").addEventListener(
 
       const confirmed = confirm(
         "Il ripristino sostituirà operazioni, prezzi, ISIN, saldi " +
-        "e cronologia dell’andamento su questo dispositivo.\n\n" +
+        "e cronologia dei grafici su questo dispositivo.\n\n" +
         "Se vuoi conservarli, annulla e scarica prima un backup.\n\n" +
         "Vuoi continuare?"
       );
@@ -1952,7 +2146,7 @@ document.getElementById("backupFile").addEventListener(
       if (!confirmed) return;
 
       if (saveData(restored, true)) {
-        recordPerformance();
+        recordHistories();
         render();
         alert("Backup ripristinato correttamente.");
       }
@@ -2167,8 +2361,7 @@ async function updatePrices(force) {
     updatingPrices = false;
     refreshButton.disabled = false;
 
-    // Registra il risultato dopo il ciclo, con i prezzi disponibili.
-    recordPerformance();
+    recordHistories();
     render();
 
     priceStatus.textContent =
@@ -2185,9 +2378,8 @@ document.getElementById("refreshPrices").addEventListener(
 
 setInterval(function () {
   if (document.visibilityState === "visible") {
-    // Non registra un punto durante una richiesta in corso.
     if (!updatingPrices) {
-      recordPerformance();
+      recordHistories();
       render();
     }
 
@@ -2198,7 +2390,7 @@ setInterval(function () {
 document.addEventListener("visibilitychange", function () {
   if (document.visibilityState === "visible") {
     if (!updatingPrices) {
-      recordPerformance();
+      recordHistories();
       render();
     }
 
@@ -2210,7 +2402,7 @@ document.addEventListener("visibilitychange", function () {
    AVVIO
 ========================= */
 
-recordPerformance();
+recordHistories();
 render();
 updatePrices(false);
 </script>
