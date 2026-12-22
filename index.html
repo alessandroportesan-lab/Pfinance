@@ -4,86 +4,218 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#172844">
-  <title>Le mie finanze</title>
+  <meta name="apple-mobile-web-app-title" content="PfinancE">
+
+  <title>PfinancE</title>
 
   <style>
-    * { box-sizing: border-box; }
+    :root {
+      color-scheme: light;
+      --background: #f3f6fb;
+      --surface: #ffffff;
+      --text: #19263d;
+      --muted: #6c7b92;
+      --primary: #315ce8;
+      --primary-dark: #244ac2;
+      --primary-light: #edf2ff;
+      --border: #e5ebf3;
+      --positive: #16865c;
+      --negative: #c63849;
+      --shadow: 0 8px 28px rgba(31, 49, 86, 0.07);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
 
     body {
       margin: 0;
-      padding: 16px;
-      background: #f2f5fa;
-      color: #172033;
-      font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;
-    }
-
-    main { max-width: 760px; margin: auto; }
-    h1 { margin-bottom: 4px; }
-    h2 { margin-top: 0; }
-
-    .muted {
-      color: #607087;
-      font-size: 0.9rem;
+      padding: 24px 16px 40px;
+      background:
+        radial-gradient(
+          circle at top right,
+          #e5ecff 0,
+          transparent 340px
+        ),
+        var(--background);
+      color: var(--text);
+      font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        sans-serif;
       line-height: 1.45;
     }
 
-    .box, .card {
-      background: #fff;
-      border-radius: 14px;
-      padding: 16px;
-      margin: 16px 0;
-      box-shadow: 0 2px 10px rgba(20, 35, 60, 0.07);
+    main {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      width: 50px;
+      height: 50px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #315ce8, #7590ff);
+      color: white;
+      font-size: 1.5rem;
+      font-weight: 800;
+      box-shadow: 0 8px 20px rgba(49, 92, 232, 0.22);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.8rem, 6vw, 2.4rem);
+      letter-spacing: -0.05em;
+      line-height: 1.15;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.15rem;
+      letter-spacing: -0.025em;
+    }
+
+    p {
+      margin-top: 8px;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.5;
     }
 
     .tabs {
       display: flex;
-      gap: 8px;
-      margin-top: 18px;
+      gap: 6px;
+      margin: 24px 0 18px;
+      padding: 5px;
+      background: #e8edf6;
+      border-radius: 16px;
     }
 
     .tabs button {
       flex: 1;
-      background: #e1e8f4;
-      color: #243c66;
+      min-width: 0;
+      min-height: 46px;
+      padding: 10px 8px;
+      background: transparent;
+      color: #61718a;
+      font-size: 0.92rem;
     }
 
     .tabs button[aria-selected="true"] {
-      background: #2457c5;
-      color: #fff;
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 3px 10px rgba(31, 49, 86, 0.1);
     }
 
-    [hidden] { display: none !important; }
+    [hidden] {
+      display: none !important;
+    }
+
+    .box,
+    .card {
+      background: var(--surface);
+      border: 1px solid rgba(225, 232, 243, 0.85);
+      border-radius: 20px;
+      padding: 20px;
+      margin: 16px 0;
+      box-shadow: var(--shadow);
+    }
+
+    .card {
+      border-top: 4px solid #9eb2ff;
+    }
+
+    .card h2 {
+      margin-bottom: 2px;
+      font-size: 1.2rem;
+      overflow-wrap: anywhere;
+    }
 
     .grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
+      gap: 14px;
     }
 
-    .full { grid-column: 1 / -1; }
+    .full {
+      grid-column: 1 / -1;
+    }
 
     label {
       display: block;
-      margin-bottom: 5px;
-      font-size: 0.9rem;
-      font-weight: bold;
+      margin-bottom: 6px;
+      color: #52627a;
+      font-size: 0.82rem;
+      font-weight: 700;
     }
 
-    input, select, button {
+    input,
+    select,
+    button {
       width: 100%;
-      min-height: 44px;
-      padding: 11px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
+      min-height: 48px;
+      border-radius: 12px;
+      font-family: inherit;
       font-size: 1rem;
     }
 
+    input,
+    select {
+      padding: 11px 12px;
+      border: 1px solid #dce4ef;
+      background: #f9fbfe;
+      color: var(--text);
+    }
+
+    input::placeholder {
+      color: #a2aec0;
+    }
+
+    input:focus,
+    select:focus {
+      outline: 3px solid rgba(49, 92, 232, 0.17);
+      border-color: var(--primary);
+      background: #fff;
+    }
+
     button {
+      padding: 11px 14px;
       border: 0;
-      background: #2457c5;
+      background: var(--primary);
       color: #fff;
-      font-weight: bold;
+      font-weight: 700;
       cursor: pointer;
+    }
+
+    button:hover {
+      background: var(--primary-dark);
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button:focus-visible {
+      outline: 3px solid #91a8ff;
+      outline-offset: 3px;
     }
 
     button:disabled {
@@ -92,44 +224,55 @@
     }
 
     button.secondary {
-      background: #e7edf7;
-      color: #243c66;
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    button.secondary:hover {
+      background: #dfe8ff;
     }
 
     button.danger {
-      background: #fce8e8;
-      color: #a32626;
+      background: #fff0f1;
+      color: var(--negative);
     }
 
     button.small {
       width: auto;
       min-height: 38px;
       padding: 8px 12px;
-      font-size: 0.85rem;
+      border-radius: 10px;
+      font-size: 0.82rem;
     }
 
     .buttons {
       display: grid;
-      gap: 8px;
-      margin-top: 14px;
+      gap: 9px;
+      margin-top: 16px;
     }
 
     .row {
       display: flex;
       justify-content: space-between;
-      gap: 12px;
-      padding: 6px 0;
+      align-items: flex-start;
+      gap: 16px;
+      padding: 9px 0;
+      font-size: 0.94rem;
+    }
+
+    .row span:first-child {
+      color: #64748b;
     }
 
     .row span:last-child {
       text-align: right;
-      font-weight: bold;
+      font-weight: 700;
       overflow-wrap: anywhere;
     }
 
     .item {
-      border-top: 1px solid #edf0f5;
-      padding: 14px 0;
+      border-top: 1px solid var(--border);
+      padding: 16px 0;
     }
 
     .item-header {
@@ -139,35 +282,68 @@
       gap: 10px;
     }
 
-    .positive { color: #168044; }
-    .negative, .error { color: #bd3030; }
+    .positive {
+      color: var(--positive);
+    }
+
+    .negative,
+    .error {
+      color: var(--negative);
+    }
 
     .error {
-      font-weight: bold;
+      font-weight: 700;
       white-space: pre-line;
     }
 
+    .total {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 14px;
+      background: var(--primary-light);
+    }
+
     @media (max-width: 400px) {
-      .grid { grid-template-columns: 1fr; }
-      .full { grid-column: auto; }
+      body {
+        padding: 20px 12px 32px;
+      }
+
+      .box,
+      .card {
+        padding: 16px;
+        border-radius: 17px;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .full {
+        grid-column: auto;
+      }
+
+      .tabs button {
+        font-size: 0.84rem;
+      }
     }
   </style>
 </head>
 
 <body>
 <main>
-  <h1>📊 Le mie finanze</h1>
-  <p class="muted">
-    Investimenti, conti e risparmi · backup manuale
-  </p>
+  <div class="brand">
+    <div class="brand-icon" aria-hidden="true">P</div>
+    <div>
+      <h1>PfinancE</h1>
+      <div class="muted">Le tue finanze, in un solo posto</div>
+    </div>
+  </div>
 
-  <!-- Navigazione tra le due sezioni -->
-  <div class="tabs" role="tablist" aria-label="Sezioni dell'app">
+  <nav class="tabs" aria-label="Sezioni dell'app">
     <button
       type="button"
       id="tabInvestimenti"
-      role="tab"
-      aria-selected="true"
+      aria-pressed="true"
       aria-controls="panelInvestimenti"
     >
       📈 Investimenti
@@ -176,20 +352,15 @@
     <button
       type="button"
       id="tabConti"
-      role="tab"
-      aria-selected="false"
+      aria-pressed="false"
       aria-controls="panelConti"
     >
       💰 Conti e risparmi
     </button>
-  </div>
+  </nav>
 
-  <!-- SCHEDA INVESTIMENTI -->
-  <div
-    id="panelInvestimenti"
-    role="tabpanel"
-    aria-labelledby="tabInvestimenti"
-  >
+  <!-- INVESTIMENTI -->
+  <div id="panelInvestimenti">
     <section class="box">
       <h2>Nuova operazione</h2>
 
@@ -215,8 +386,7 @@
               placeholder="Es. US0378331005"
             >
             <p class="muted">
-              Usa il codice di 12 caratteri. L’ISIN è diverso dal simbolo
-              usato per scaricare le quotazioni.
+              L’ISIN è diverso dal simbolo usato per le quotazioni.
             </p>
           </div>
 
@@ -288,13 +458,13 @@
     </section>
 
     <section class="box">
-      <h2>Prezzi automatici</h2>
+      <h2>🌐 Prezzi automatici</h2>
 
       <p class="muted">
         Associa un simbolo Alpha Vantage nella scheda del titolo.
-        Puoi aggiornare i prezzi con il pulsante. L’app li controlla
-        anche automaticamente mentre è aperta, al massimo una volta
-        ogni 24 ore per titolo, esclusi gli aggiornamenti manuali.
+        Puoi aggiornare i prezzi con il pulsante oppure lasciare che
+        l’app li controlli mentre è aperta, al massimo una volta
+        ogni 24 ore per titolo.
       </p>
 
       <div class="buttons">
@@ -326,13 +496,8 @@
     </p>
   </div>
 
-  <!-- SCHEDA CONTI -->
-  <div
-    id="panelConti"
-    role="tabpanel"
-    aria-labelledby="tabConti"
-    hidden
-  >
+  <!-- CONTI -->
+  <div id="panelConti" hidden>
     <section class="box">
       <h2>Liquidità e risparmi</h2>
 
@@ -350,7 +515,7 @@
     </section>
   </div>
 
-  <!-- BACKUP COMUNE ALLE DUE SCHEDE -->
+  <!-- BACKUP COMUNE -->
   <section class="box">
     <h2>💾 Backup manuale</h2>
 
@@ -411,9 +576,6 @@ let data = {
 
 let revision = 0;
 let updatingPrices = false;
-
-// Se i dati locali non sono leggibili, impedisce di sovrascriverli
-// accidentalmente. Il ripristino da backup rimane disponibile.
 let storageBlocked = false;
 
 const form = document.getElementById("operationForm");
@@ -428,10 +590,10 @@ function selectTab(which) {
   const investments = which === "investments";
 
   document.getElementById("tabInvestimenti")
-    .setAttribute("aria-selected", String(investments));
+    .setAttribute("aria-pressed", String(investments));
 
   document.getElementById("tabConti")
-    .setAttribute("aria-selected", String(!investments));
+    .setAttribute("aria-pressed", String(!investments));
 
   document.getElementById("panelInvestimenti").hidden = !investments;
   document.getElementById("panelConti").hidden = investments;
@@ -836,14 +998,16 @@ function renderFinance() {
   }).join("");
 
   container.innerHTML = rows + `
-    <div class="row">
-      <span><strong>Totale saldi inseriti</strong></span>
-      <span>${inserted ? money(total, "EUR") : "—"}</span>
-    </div>
+    <div class="total">
+      <div class="row">
+        <span><strong>Totale saldi inseriti</strong></span>
+        <span>${inserted ? money(total, "EUR") : "—"}</span>
+      </div>
 
-    <p class="muted">
-      ${inserted} di ${FINANCE_ACCOUNTS.length} saldi inseriti.
-    </p>
+      <p class="muted">
+        ${inserted} di ${FINANCE_ACCOUNTS.length} saldi inseriti.
+      </p>
+    </div>
   `;
 }
 
@@ -1336,7 +1500,7 @@ document.getElementById("exportBackup").addEventListener(
       const link = document.createElement("a");
 
       link.href = url;
-      link.download = "backup-investimenti-" + todayLocal() + ".json";
+      link.download = "backup-PfinancE-" + todayLocal() + ".json";
 
       document.body.appendChild(link);
       link.click();
@@ -1559,7 +1723,6 @@ async function updatePrices(force) {
           throw new Error("Prezzo ricevuto non valido.");
         }
 
-        // Evita di sovrascrivere modifiche fatte durante la richiesta.
         if (revision !== requestRevision) {
           failed++;
           lastError =
