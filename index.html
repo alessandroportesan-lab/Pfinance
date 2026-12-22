@@ -1,0 +1,1644 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172844">
+  <title>Le mie finanze</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background: #f2f5fa;
+      color: #172033;
+      font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+    }
+
+    main { max-width: 760px; margin: auto; }
+    h1 { margin-bottom: 4px; }
+    h2 { margin-top: 0; }
+
+    .muted {
+      color: #607087;
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+
+    .box, .card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 16px;
+      margin: 16px 0;
+      box-shadow: 0 2px 10px rgba(20, 35, 60, 0.07);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    .tabs button {
+      flex: 1;
+      background: #e1e8f4;
+      color: #243c66;
+    }
+
+    .tabs button[aria-selected="true"] {
+      background: #2457c5;
+      color: #fff;
+    }
+
+    [hidden] { display: none !important; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .full { grid-column: 1 / -1; }
+
+    label {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 0.9rem;
+      font-weight: bold;
+    }
+
+    input, select, button {
+      width: 100%;
+      min-height: 44px;
+      padding: 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+
+    button {
+      border: 0;
+      background: #2457c5;
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    button.secondary {
+      background: #e7edf7;
+      color: #243c66;
+    }
+
+    button.danger {
+      background: #fce8e8;
+      color: #a32626;
+    }
+
+    button.small {
+      width: auto;
+      min-height: 38px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+    }
+
+    .buttons {
+      display: grid;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 0;
+    }
+
+    .row span:last-child {
+      text-align: right;
+      font-weight: bold;
+      overflow-wrap: anywhere;
+    }
+
+    .item {
+      border-top: 1px solid #edf0f5;
+      padding: 14px 0;
+    }
+
+    .item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .positive { color: #168044; }
+    .negative, .error { color: #bd3030; }
+
+    .error {
+      font-weight: bold;
+      white-space: pre-line;
+    }
+
+    @media (max-width: 400px) {
+      .grid { grid-template-columns: 1fr; }
+      .full { grid-column: auto; }
+    }
+  </style>
+</head>
+
+<body>
+<main>
+  <h1>📊 Le mie finanze</h1>
+  <p class="muted">
+    Investimenti, conti e risparmi · backup manuale
+  </p>
+
+  <!-- Navigazione tra le due sezioni -->
+  <div class="tabs" role="tablist" aria-label="Sezioni dell'app">
+    <button
+      type="button"
+      id="tabInvestimenti"
+      role="tab"
+      aria-selected="true"
+      aria-controls="panelInvestimenti"
+    >
+      📈 Investimenti
+    </button>
+
+    <button
+      type="button"
+      id="tabConti"
+      role="tab"
+      aria-selected="false"
+      aria-controls="panelConti"
+    >
+      💰 Conti e risparmi
+    </button>
+  </div>
+
+  <!-- SCHEDA INVESTIMENTI -->
+  <div
+    id="panelInvestimenti"
+    role="tabpanel"
+    aria-labelledby="tabInvestimenti"
+  >
+    <section class="box">
+      <h2>Nuova operazione</h2>
+
+      <form id="operationForm">
+        <div class="grid">
+          <div class="full">
+            <label for="name">Nome del titolo</label>
+            <input
+              id="name"
+              required
+              maxlength="80"
+              placeholder="Es. Apple o ETF S&P 500"
+            >
+          </div>
+
+          <div class="full">
+            <label for="isin">ISIN — facoltativo</label>
+            <input
+              id="isin"
+              maxlength="12"
+              autocapitalize="characters"
+              autocomplete="off"
+              placeholder="Es. US0378331005"
+            >
+            <p class="muted">
+              Usa il codice di 12 caratteri. L’ISIN è diverso dal simbolo
+              usato per scaricare le quotazioni.
+            </p>
+          </div>
+
+          <div>
+            <label for="type">Operazione</label>
+            <select id="type">
+              <option value="buy">Acquisto</option>
+              <option value="sell">Vendita</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="currency">Valuta</label>
+            <select id="currency">
+              <option value="EUR">EUR — Euro</option>
+              <option value="USD">USD — Dollaro</option>
+              <option value="GBP">GBP — Sterlina</option>
+              <option value="CHF">CHF — Franco svizzero</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="date">Data</label>
+            <input id="date" type="date" required>
+          </div>
+
+          <div>
+            <label for="quantity">Quantità</label>
+            <input
+              id="quantity"
+              type="number"
+              min="0.000001"
+              step="any"
+              required
+              placeholder="Es. 10"
+            >
+          </div>
+
+          <div>
+            <label for="price">Prezzo per unità</label>
+            <input
+              id="price"
+              type="number"
+              min="0"
+              step="any"
+              required
+              placeholder="Es. 150,50"
+            >
+          </div>
+
+          <div>
+            <label for="fees">Commissioni</label>
+            <input
+              id="fees"
+              type="number"
+              min="0"
+              step="any"
+              value="0"
+            >
+          </div>
+
+          <div class="full">
+            <button type="submit">Salva operazione</button>
+          </div>
+        </div>
+
+        <p id="operationError" class="error" role="alert"></p>
+      </form>
+    </section>
+
+    <section class="box">
+      <h2>Prezzi automatici</h2>
+
+      <p class="muted">
+        Associa un simbolo Alpha Vantage nella scheda del titolo.
+        Puoi aggiornare i prezzi con il pulsante. L’app li controlla
+        anche automaticamente mentre è aperta, al massimo una volta
+        ogni 24 ore per titolo, esclusi gli aggiornamenti manuali.
+      </p>
+
+      <div class="buttons">
+        <button type="button" id="setApiKey" class="secondary">
+          Imposta chiave Alpha Vantage
+        </button>
+
+        <button type="button" id="refreshPrices">
+          Aggiorna prezzi ora
+        </button>
+      </div>
+
+      <p id="priceStatus" class="muted" role="status"></p>
+    </section>
+
+    <section>
+      <h2>Il tuo portafoglio</h2>
+      <div id="portfolio"></div>
+    </section>
+
+    <section class="box">
+      <h2>Cronologia operazioni</h2>
+      <div id="history"></div>
+    </section>
+
+    <p class="muted">
+      I calcoli usano il costo medio e non includono imposte,
+      dividendi, cambi valutari o commissioni future.
+    </p>
+  </div>
+
+  <!-- SCHEDA CONTI -->
+  <div
+    id="panelConti"
+    role="tabpanel"
+    aria-labelledby="tabConti"
+    hidden
+  >
+    <section class="box">
+      <h2>Liquidità e risparmi</h2>
+
+      <p class="muted">
+        Inserisci manualmente i saldi in euro. I servizi non sono
+        collegati automaticamente all’app.
+      </p>
+
+      <div id="financeAccounts"></div>
+
+      <p class="muted">
+        Il totale comprende soltanto i saldi inseriti,
+        non il valore degli investimenti.
+      </p>
+    </section>
+  </div>
+
+  <!-- BACKUP COMUNE ALLE DUE SCHEDE -->
+  <section class="box">
+    <h2>💾 Backup manuale</h2>
+
+    <p class="muted">
+      Il backup contiene investimenti, prezzi, ISIN e saldi.
+      Salvalo su Google Drive, iCloud o dove preferisci.
+      Il ripristino sostituisce i dati presenti su questo dispositivo.
+    </p>
+
+    <div class="buttons">
+      <button type="button" id="exportBackup">
+        Scarica backup
+      </button>
+
+      <button type="button" id="selectBackup" class="secondary">
+        Ripristina da backup
+      </button>
+    </div>
+
+    <input
+      type="file"
+      id="backupFile"
+      accept=".json,application/json"
+      hidden
+    >
+  </section>
+</main>
+
+<script>
+"use strict";
+
+/* =========================
+   CONFIGURAZIONE
+========================= */
+
+const STORAGE_KEY = "investimenti_manuali_v1";
+const API_KEY_STORAGE = "investimenti_alpha_vantage_key";
+
+const EPSILON = 1e-9;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const CURRENCIES = ["EUR", "USD", "GBP", "CHF"];
+
+const FINANCE_ACCOUNTS = [
+  { id: "conto", name: "Conto corrente" },
+  { id: "satispay_liquidita", name: "Satispay · liquidità" },
+  { id: "satispay_salvadanaio", name: "Satispay · salvadanaio" },
+  { id: "revolut_liquidita", name: "Revolut · liquidità" },
+  { id: "revolut_salvadanaio", name: "Revolut · salvadanaio" },
+  { id: "paypal", name: "PayPal" }
+];
+
+let data = {
+  operations: [],
+  quotes: {},
+  market: {},
+  finances: {}
+};
+
+let revision = 0;
+let updatingPrices = false;
+
+// Se i dati locali non sono leggibili, impedisce di sovrascriverli
+// accidentalmente. Il ripristino da backup rimane disponibile.
+let storageBlocked = false;
+
+const form = document.getElementById("operationForm");
+const operationError = document.getElementById("operationError");
+const priceStatus = document.getElementById("priceStatus");
+
+/* =========================
+   SCHEDE
+========================= */
+
+function selectTab(which) {
+  const investments = which === "investments";
+
+  document.getElementById("tabInvestimenti")
+    .setAttribute("aria-selected", String(investments));
+
+  document.getElementById("tabConti")
+    .setAttribute("aria-selected", String(!investments));
+
+  document.getElementById("panelInvestimenti").hidden = !investments;
+  document.getElementById("panelConti").hidden = investments;
+}
+
+document.getElementById("tabInvestimenti").addEventListener(
+  "click",
+  () => selectTab("investments")
+);
+
+document.getElementById("tabConti").addEventListener(
+  "click",
+  () => selectTab("accounts")
+);
+
+/* =========================
+   FUNZIONI GENERALI
+========================= */
+
+function todayLocal() {
+  const now = new Date();
+
+  return (
+    now.getFullYear() + "-" +
+    String(now.getMonth() + 1).padStart(2, "0") + "-" +
+    String(now.getDate()).padStart(2, "0")
+  );
+}
+
+document.getElementById("date").value = todayLocal();
+
+function keyFor(name, currency) {
+  return JSON.stringify([
+    name.trim().toLocaleLowerCase("it"),
+    currency
+  ]);
+}
+
+function money(value, currency) {
+  return new Intl.NumberFormat("it-IT", {
+    style: "currency",
+    currency: currency,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(value);
+}
+
+function number(value) {
+  return new Intl.NumberFormat("it-IT", {
+    maximumFractionDigits: 6
+  }).format(value);
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, function (char) {
+    return {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[char];
+  });
+}
+
+function valueClass(value) {
+  return value >= 0 ? "positive" : "negative";
+}
+
+function validDate(value) {
+  if (
+    typeof value !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(value)
+  ) {
+    return false;
+  }
+
+  const date = new Date(value + "T00:00:00Z");
+
+  return (
+    !Number.isNaN(date.getTime()) &&
+    date.toISOString().slice(0, 10) === value
+  );
+}
+
+function validIsinFormat(value) {
+  // Controlla il formato, non la cifra di controllo.
+  return /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(value);
+}
+
+function sortedOperations(operations) {
+  return operations.slice().sort(function (a, b) {
+    return a.date.localeCompare(b.date) || a.order - b.order;
+  });
+}
+
+function saveData(nextData, restoring = false) {
+  if (storageBlocked && !restoring) {
+    alert(
+      "I dati locali non sono stati letti correttamente. " +
+      "Ripristina un backup prima di effettuare modifiche."
+    );
+    return false;
+  }
+
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(nextData));
+    data = nextData;
+    revision++;
+    storageBlocked = false;
+    return true;
+  } catch (error) {
+    alert(
+      "Impossibile salvare i dati nel browser. " +
+      "Controlla le impostazioni e lo spazio disponibile."
+    );
+    return false;
+  }
+}
+
+/* =========================
+   CALCOLO INVESTIMENTI
+========================= */
+
+function calculate(operations) {
+  const positions = {};
+
+  for (const op of sortedOperations(operations)) {
+    const key = keyFor(op.name, op.currency);
+
+    if (!positions[key]) {
+      positions[key] = {
+        key: key,
+        name: op.name,
+        currency: op.currency,
+        isin: "",
+        quantity: 0,
+        cost: 0,
+        realized: 0
+      };
+    }
+
+    const position = positions[key];
+
+    if (op.isin) {
+      if (position.isin && position.isin !== op.isin) {
+        return {
+          error:
+            "Sono presenti ISIN diversi per " + op.name +
+            " nella stessa valuta. Usa nomi diversi per titoli diversi."
+        };
+      }
+
+      position.isin = op.isin;
+    }
+
+    if (op.type === "buy") {
+      position.quantity += op.quantity;
+      position.cost += op.quantity * op.price + op.fees;
+    } else {
+      if (op.quantity > position.quantity + EPSILON) {
+        return {
+          error:
+            "La vendita di " + op.name + " del " + op.date +
+            " supera la quantità posseduta in quella data."
+        };
+      }
+
+      const average = position.quantity > EPSILON
+        ? position.cost / position.quantity
+        : 0;
+
+      const soldQuantity = Math.min(op.quantity, position.quantity);
+      const soldCost = average * soldQuantity;
+
+      position.realized +=
+        soldQuantity * op.price - op.fees - soldCost;
+
+      position.quantity -= soldQuantity;
+      position.cost -= soldCost;
+
+      if (position.quantity < EPSILON) {
+        position.quantity = 0;
+        position.cost = 0;
+      }
+    }
+
+    if (
+      !Number.isFinite(position.quantity) ||
+      !Number.isFinite(position.cost) ||
+      !Number.isFinite(position.realized)
+    ) {
+      return { error: "I valori inseriti sono troppo grandi." };
+    }
+  }
+
+  return { positions: positions };
+}
+
+/* =========================
+   VALIDAZIONE DATI
+========================= */
+
+function validateData(candidate) {
+  if (
+    !candidate ||
+    !Array.isArray(candidate.operations) ||
+    !candidate.quotes ||
+    typeof candidate.quotes !== "object" ||
+    Array.isArray(candidate.quotes)
+  ) {
+    throw new Error("Dati del portafoglio non validi.");
+  }
+
+  const ids = new Set();
+
+  for (const op of candidate.operations) {
+    if (
+      !op ||
+      typeof op.id !== "string" ||
+      !op.id ||
+      ids.has(op.id) ||
+      !Number.isSafeInteger(op.order) ||
+      op.order < 1 ||
+      typeof op.name !== "string" ||
+      !op.name.trim() ||
+      op.name.length > 80 ||
+      !["buy", "sell"].includes(op.type) ||
+      !CURRENCIES.includes(op.currency) ||
+      !validDate(op.date) ||
+      !Number.isFinite(op.quantity) ||
+      op.quantity <= 0 ||
+      !Number.isFinite(op.price) ||
+      op.price < 0 ||
+      !Number.isFinite(op.fees) ||
+      op.fees < 0 ||
+      !Number.isFinite(op.quantity * op.price + op.fees)
+    ) {
+      throw new Error("Il file contiene un’operazione non valida.");
+    }
+
+    // I backup precedenti possono non contenere il campo ISIN.
+    if (
+      op.isin !== undefined &&
+      op.isin !== "" &&
+      (
+        typeof op.isin !== "string" ||
+        !validIsinFormat(op.isin)
+      )
+    ) {
+      throw new Error("Il file contiene un ISIN non valido.");
+    }
+
+    ids.add(op.id);
+  }
+
+  for (const quote of Object.values(candidate.quotes)) {
+    if (!Number.isFinite(quote) || quote < 0) {
+      throw new Error("Il file contiene un prezzo non valido.");
+    }
+  }
+
+  const market = candidate.market || {};
+
+  if (typeof market !== "object" || Array.isArray(market)) {
+    throw new Error("I dati dei simboli non sono validi.");
+  }
+
+  for (const info of Object.values(market)) {
+    if (
+      !info ||
+      typeof info !== "object" ||
+      typeof info.symbol !== "string" ||
+      !/^[A-Z0-9.^:_-]{1,40}$/.test(info.symbol) ||
+      !Number.isFinite(info.lastAttempt) ||
+      info.lastAttempt < 0 ||
+      typeof info.latestTradingDay !== "string"
+    ) {
+      throw new Error("Il file contiene un simbolo non valido.");
+    }
+  }
+
+  const finances = candidate.finances === undefined
+    ? {}
+    : candidate.finances;
+
+  if (
+    !finances ||
+    typeof finances !== "object" ||
+    Array.isArray(finances)
+  ) {
+    throw new Error("I saldi dei conti non sono validi.");
+  }
+
+  const allowedAccounts = new Set(
+    FINANCE_ACCOUNTS.map(account => account.id)
+  );
+
+  for (const [accountId, entry] of Object.entries(finances)) {
+    if (
+      !allowedAccounts.has(accountId) ||
+      !entry ||
+      typeof entry !== "object" ||
+      Array.isArray(entry) ||
+      !Number.isFinite(entry.amount) ||
+      Math.abs(entry.amount) > 1e12 ||
+      typeof entry.updatedAt !== "string" ||
+      Number.isNaN(Date.parse(entry.updatedAt))
+    ) {
+      throw new Error("Il file contiene un saldo non valido.");
+    }
+  }
+
+  const check = calculate(candidate.operations);
+
+  if (check.error) {
+    throw new Error(check.error);
+  }
+
+  return {
+    operations: candidate.operations,
+    quotes: candidate.quotes,
+    market: market,
+    finances: finances
+  };
+}
+
+try {
+  const saved = localStorage.getItem(STORAGE_KEY);
+
+  if (saved) {
+    data = validateData(JSON.parse(saved));
+  }
+} catch (error) {
+  storageBlocked = true;
+
+  alert(
+    "Non è stato possibile leggere i dati salvati nel browser. " +
+    "Per evitare sovrascritture, le modifiche sono bloccate. " +
+    "Puoi ripristinare un backup.\n\n" +
+    error.message
+  );
+}
+
+/* =========================
+   CONTI E RISPARMI
+========================= */
+
+function renderFinance() {
+  const container = document.getElementById("financeAccounts");
+  const finances = data.finances || {};
+
+  let total = 0;
+  let inserted = 0;
+
+  const rows = FINANCE_ACCOUNTS.map(function (account) {
+    const entry = finances[account.id];
+    const hasBalance = entry && Number.isFinite(entry.amount);
+
+    if (hasBalance) {
+      total += entry.amount;
+      inserted++;
+    }
+
+    let updatedText = "";
+
+    if (hasBalance && entry.updatedAt) {
+      const updatedDate = new Date(entry.updatedAt);
+
+      if (!Number.isNaN(updatedDate.getTime())) {
+        updatedText =
+          "Aggiornato: " +
+          updatedDate.toLocaleString("it-IT", {
+            dateStyle: "short",
+            timeStyle: "short"
+          });
+      }
+    }
+
+    return `
+      <div class="item">
+        <div class="row">
+          <span>${escapeHtml(account.name)}</span>
+          <span>
+            ${hasBalance ? money(entry.amount, "EUR") : "Non inserito"}
+          </span>
+        </div>
+
+        ${updatedText
+          ? `<p class="muted">${escapeHtml(updatedText)}</p>`
+          : ""}
+
+        <button
+          type="button"
+          class="secondary finance-button"
+          data-account="${escapeHtml(account.id)}"
+        >
+          ${hasBalance ? "Modifica saldo" : "Inserisci saldo"}
+        </button>
+      </div>
+    `;
+  }).join("");
+
+  container.innerHTML = rows + `
+    <div class="row">
+      <span><strong>Totale saldi inseriti</strong></span>
+      <span>${inserted ? money(total, "EUR") : "—"}</span>
+    </div>
+
+    <p class="muted">
+      ${inserted} di ${FINANCE_ACCOUNTS.length} saldi inseriti.
+    </p>
+  `;
+}
+
+document.getElementById("financeAccounts").addEventListener(
+  "click",
+  function (event) {
+    const button = event.target.closest(".finance-button");
+    if (!button) return;
+
+    const account = FINANCE_ACCOUNTS.find(
+      item => item.id === button.dataset.account
+    );
+
+    if (!account) return;
+
+    const existing = data.finances[account.id];
+
+    const answer = prompt(
+      "Saldo in euro: " + account.name + "\n\n" +
+      "Usa la virgola o il punto per i decimali, " +
+      "senza separatori delle migliaia.\n\n" +
+      "Lascia vuoto per rimuovere il saldo.",
+      existing ? String(existing.amount).replace(".", ",") : ""
+    );
+
+    if (answer === null) return;
+
+    const text = answer.trim();
+    const finances = { ...data.finances };
+
+    if (text === "") {
+      if (!existing) return;
+      if (!confirm("Vuoi rimuovere questo saldo?")) return;
+
+      delete finances[account.id];
+    } else {
+      if (!/^-?\d+(?:[.,]\d{1,2})?$/.test(text)) {
+        alert(
+          "Inserisci un importo valido con al massimo due decimali. " +
+          "Esempio: 1234,56"
+        );
+        return;
+      }
+
+      const amount = Number(text.replace(",", "."));
+
+      if (!Number.isFinite(amount) || Math.abs(amount) > 1e12) {
+        alert("Importo non valido o troppo grande.");
+        return;
+      }
+
+      finances[account.id] = {
+        amount: amount,
+        updatedAt: new Date().toISOString()
+      };
+    }
+
+    if (saveData({ ...data, finances })) {
+      render();
+    }
+  }
+);
+
+/* =========================
+   PORTAFOGLIO E CRONOLOGIA
+========================= */
+
+function render() {
+  renderFinance();
+
+  const portfolio = document.getElementById("portfolio");
+  const history = document.getElementById("history");
+  const result = calculate(data.operations);
+
+  if (result.error) {
+    portfolio.textContent = result.error;
+    return;
+  }
+
+  const positions = Object.values(result.positions)
+    .sort((a, b) => a.name.localeCompare(b.name, "it"));
+
+  if (positions.length === 0) {
+    portfolio.innerHTML =
+      '<div class="box muted">Non hai ancora inserito operazioni.</div>';
+  } else {
+    portfolio.innerHTML = positions.map(function (position) {
+      const quote = data.quotes[position.key];
+      const info = data.market[position.key];
+
+      const hasQuote =
+        typeof quote === "number" &&
+        Number.isFinite(quote);
+
+      const average = position.quantity > 0
+        ? position.cost / position.quantity
+        : 0;
+
+      const currentValue = hasQuote
+        ? position.quantity * quote
+        : null;
+
+      const potential = hasQuote
+        ? currentValue - position.cost
+        : null;
+
+      const quoteDate = info && info.latestTradingDay
+        ? info.latestTradingDay
+        : "";
+
+      return `
+        <article class="card">
+          <h2>${escapeHtml(position.name)}</h2>
+
+          <p class="muted">
+            ${escapeHtml(position.currency)}
+            ${position.quantity === 0 ? " · posizione chiusa" : ""}
+          </p>
+
+          <div class="row">
+            <span>ISIN</span>
+            <span>
+              ${position.isin
+                ? escapeHtml(position.isin)
+                : "Non inserito"}
+            </span>
+          </div>
+
+          <div class="row">
+            <span>Simbolo Alpha Vantage</span>
+            <span>
+              ${info ? escapeHtml(info.symbol) : "Non associato"}
+            </span>
+          </div>
+
+          <div class="row">
+            <span>Quantità posseduta</span>
+            <span>${number(position.quantity)}</span>
+          </div>
+
+          <div class="row">
+            <span>Prezzo medio di carico</span>
+            <span>${money(average, position.currency)}</span>
+          </div>
+
+          <div class="row">
+            <span>Capitale investito</span>
+            <span>${money(position.cost, position.currency)}</span>
+          </div>
+
+          <div class="row">
+            <span>Ultimo prezzo</span>
+            <span>
+              ${hasQuote
+                ? money(quote, position.currency)
+                : "Non disponibile"}
+            </span>
+          </div>
+
+          <div class="row">
+            <span>Data prezzo online</span>
+            <span>${quoteDate ? escapeHtml(quoteDate) : "—"}</span>
+          </div>
+
+          <div class="row">
+            <span>Valore attuale</span>
+            <span>
+              ${hasQuote
+                ? money(currentValue, position.currency)
+                : "—"}
+            </span>
+          </div>
+
+          <div class="row">
+            <span>Guadagno/perdita potenziale</span>
+            <span class="${hasQuote ? valueClass(potential) : ""}">
+              ${hasQuote
+                ? money(potential, position.currency)
+                : "—"}
+            </span>
+          </div>
+
+          <div class="row">
+            <span>Guadagno/perdita realizzato</span>
+            <span class="${valueClass(position.realized)}">
+              ${money(position.realized, position.currency)}
+            </span>
+          </div>
+
+          <div class="buttons">
+            <button
+              type="button"
+              class="secondary symbol-button"
+              data-key="${escapeHtml(position.key)}"
+            >
+              ${info ? "Modifica simbolo" : "Associa simbolo"}
+            </button>
+
+            <button
+              type="button"
+              class="secondary quote-button"
+              data-key="${escapeHtml(position.key)}"
+            >
+              Inserisci prezzo manuale
+            </button>
+          </div>
+        </article>
+      `;
+    }).join("");
+  }
+
+  const operations = sortedOperations(data.operations).reverse();
+
+  if (operations.length === 0) {
+    history.innerHTML =
+      '<p class="muted">Nessuna operazione presente.</p>';
+  } else {
+    history.innerHTML = operations.map(function (op) {
+      return `
+        <div class="item">
+          <div class="item-header">
+            <div>
+              <strong>${escapeHtml(op.name)}</strong><br>
+
+              <span class="muted">
+                ${escapeHtml(op.date)} ·
+                ${op.type === "buy" ? "Acquisto" : "Vendita"}
+                ${op.isin ? " · ISIN " + escapeHtml(op.isin) : ""}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              class="danger small delete-button"
+              data-id="${escapeHtml(op.id)}"
+            >
+              Elimina
+            </button>
+          </div>
+
+          <p>
+            ${number(op.quantity)} × ${money(op.price, op.currency)}
+            <br>
+            <span class="muted">
+              Commissioni: ${money(op.fees, op.currency)}
+            </span>
+          </p>
+        </div>
+      `;
+    }).join("");
+  }
+}
+
+document.getElementById("portfolio").addEventListener(
+  "click",
+  function (event) {
+    const symbolButton = event.target.closest(".symbol-button");
+    const quoteButton = event.target.closest(".quote-button");
+
+    if (symbolButton) {
+      const key = symbolButton.dataset.key;
+      const previous = data.market[key];
+
+      const answer = prompt(
+        "Inserisci il simbolo Alpha Vantage.\n\n" +
+        "Esempio: IBM.\n" +
+        "Verifica borsa, valuta e unità di quotazione.\n\n" +
+        "Lascia vuoto per rimuovere il simbolo.",
+        previous ? previous.symbol : ""
+      );
+
+      if (answer === null) return;
+
+      const symbol = answer.trim().toUpperCase();
+
+      if (symbol && !/^[A-Z0-9.^:_-]{1,40}$/.test(symbol)) {
+        alert("Simbolo non valido.");
+        return;
+      }
+
+      const market = { ...data.market };
+      const quotes = { ...data.quotes };
+
+      if (symbol) {
+        if (!previous || previous.symbol !== symbol) {
+          delete quotes[key];
+        }
+
+        market[key] = {
+          symbol: symbol,
+          lastAttempt: 0,
+          latestTradingDay:
+            previous && previous.symbol === symbol
+              ? previous.latestTradingDay
+              : ""
+        };
+      } else {
+        delete market[key];
+      }
+
+      if (saveData({ ...data, market, quotes })) {
+        render();
+        priceStatus.textContent = symbol
+          ? "Simbolo salvato. Puoi aggiornare il prezzo."
+          : "Simbolo rimosso.";
+      }
+
+      return;
+    }
+
+    if (quoteButton) {
+      const key = quoteButton.dataset.key;
+      const existing = data.quotes[key];
+
+      const answer = prompt(
+        "Inserisci il prezzo attuale per unità:",
+        existing === undefined ? "" : String(existing)
+      );
+
+      if (answer === null || answer.trim() === "") return;
+
+      const cleaned = answer.trim().replace(",", ".");
+
+      if (!/^\d+(?:\.\d+)?$/.test(cleaned)) {
+        alert("Inserisci un prezzo valido.");
+        return;
+      }
+
+      const quote = Number(cleaned);
+
+      if (!Number.isFinite(quote) || quote < 0) {
+        alert("Inserisci un prezzo valido.");
+        return;
+      }
+
+      const market = { ...data.market };
+
+      if (market[key]) {
+        market[key] = {
+          ...market[key],
+          latestTradingDay: ""
+        };
+      }
+
+      if (saveData({
+        ...data,
+        quotes: { ...data.quotes, [key]: quote },
+        market: market
+      })) {
+        render();
+      }
+    }
+  }
+);
+
+document.getElementById("history").addEventListener(
+  "click",
+  function (event) {
+    const button = event.target.closest(".delete-button");
+    if (!button) return;
+
+    if (!confirm("Vuoi eliminare questa operazione?")) return;
+
+    const operations = data.operations.filter(
+      op => op.id !== button.dataset.id
+    );
+
+    const check = calculate(operations);
+
+    if (check.error) {
+      alert(
+        "Non puoi eliminare questa operazione perché renderebbe " +
+        "non valida una vendita successiva.\n\n" +
+        check.error
+      );
+      return;
+    }
+
+    if (saveData({ ...data, operations })) {
+      render();
+    }
+  }
+);
+
+/* =========================
+   NUOVA OPERAZIONE
+========================= */
+
+form.addEventListener("submit", function (event) {
+  event.preventDefault();
+  operationError.textContent = "";
+
+  const name = document.getElementById("name").value.trim();
+  const isin = document.getElementById("isin").value.trim().toUpperCase();
+  const type = document.getElementById("type").value;
+  const currency = document.getElementById("currency").value;
+  const date = document.getElementById("date").value;
+  const quantity = Number(document.getElementById("quantity").value);
+  const price = Number(document.getElementById("price").value);
+
+  const feesInput = document.getElementById("fees").value;
+  const fees = feesInput === "" ? 0 : Number(feesInput);
+
+  if (
+    !name ||
+    !validDate(date) ||
+    !Number.isFinite(quantity) ||
+    quantity <= 0 ||
+    !Number.isFinite(price) ||
+    price < 0 ||
+    !Number.isFinite(fees) ||
+    fees < 0
+  ) {
+    operationError.textContent = "Controlla i dati inseriti.";
+    return;
+  }
+
+  if (isin && !validIsinFormat(isin)) {
+    operationError.textContent =
+      "Il formato ISIN non è valido. Deve contenere 12 caratteri: " +
+      "due lettere iniziali, nove caratteri alfanumerici e una cifra finale.";
+    return;
+  }
+
+  const maxOrder = data.operations.reduce(
+    (max, op) => Math.max(max, op.order || 0),
+    0
+  );
+
+  const operation = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2),
+    order: maxOrder + 1,
+    name,
+    isin,
+    type,
+    currency,
+    date,
+    quantity,
+    price,
+    fees
+  };
+
+  const operations = [...data.operations, operation];
+  const check = calculate(operations);
+
+  if (check.error) {
+    operationError.textContent = check.error;
+    return;
+  }
+
+  if (saveData({ ...data, operations })) {
+    document.getElementById("name").value = "";
+    document.getElementById("isin").value = "";
+    document.getElementById("quantity").value = "";
+    document.getElementById("price").value = "";
+    document.getElementById("fees").value = "0";
+    render();
+  }
+});
+
+/* =========================
+   BACKUP
+========================= */
+
+document.getElementById("exportBackup").addEventListener(
+  "click",
+  function () {
+    if (storageBlocked) {
+      alert(
+        "I dati locali non sono stati letti correttamente: " +
+        "non è possibile creare un backup affidabile."
+      );
+      return;
+    }
+
+    try {
+      const backup = {
+        formato: "investimenti-manuali",
+        versione: 1,
+        creatoIl: new Date().toISOString(),
+        dati: data
+      };
+
+      const file = new Blob(
+        [JSON.stringify(backup, null, 2)],
+        { type: "application/json" }
+      );
+
+      const url = URL.createObjectURL(file);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = "backup-investimenti-" + todayLocal() + ".json";
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+      alert(
+        "Download avviato. Controlla che il file sia stato salvato " +
+        "nell’app File o nella cartella Download."
+      );
+    } catch (error) {
+      alert("Non è stato possibile creare il backup.");
+    }
+  }
+);
+
+document.getElementById("selectBackup").addEventListener(
+  "click",
+  () => document.getElementById("backupFile").click()
+);
+
+document.getElementById("backupFile").addEventListener(
+  "change",
+  async function (event) {
+    const input = event.target;
+    const file = input.files[0];
+
+    if (!file) return;
+
+    try {
+      if (file.size > 10 * 1024 * 1024) {
+        throw new Error("Il file è troppo grande.");
+      }
+
+      const backup = JSON.parse(await file.text());
+
+      if (
+        !backup ||
+        backup.formato !== "investimenti-manuali" ||
+        backup.versione !== 1
+      ) {
+        throw new Error("Il file non è un backup valido di questa app.");
+      }
+
+      const restored = validateData(backup.dati);
+
+      const confirmed = confirm(
+        "Il ripristino sostituirà operazioni, prezzi, ISIN e saldi " +
+        "presenti su questo dispositivo.\n\n" +
+        "Se vuoi conservarli, annulla e scarica prima un backup.\n\n" +
+        "Vuoi continuare?"
+      );
+
+      if (!confirmed) return;
+
+      if (saveData(restored, true)) {
+        render();
+        alert("Backup ripristinato correttamente.");
+      }
+    } catch (error) {
+      alert("Impossibile ripristinare il backup.\n\n" + error.message);
+    } finally {
+      input.value = "";
+    }
+  }
+);
+
+/* =========================
+   PREZZI ALPHA VANTAGE
+========================= */
+
+function getApiKey() {
+  try {
+    return localStorage.getItem(API_KEY_STORAGE) || "";
+  } catch (error) {
+    return "";
+  }
+}
+
+document.getElementById("setApiKey").addEventListener(
+  "click",
+  function () {
+    const existing = getApiKey();
+
+    const answer = prompt(
+      "Incolla la tua chiave API Alpha Vantage.\n\n" +
+      "Lascia vuoto per rimuovere la chiave salvata.",
+      existing
+    );
+
+    if (answer === null) return;
+
+    try {
+      const key = answer.trim();
+
+      if (key) {
+        localStorage.setItem(API_KEY_STORAGE, key);
+        priceStatus.textContent = "Chiave salvata su questo dispositivo.";
+      } else {
+        localStorage.removeItem(API_KEY_STORAGE);
+        priceStatus.textContent = "Chiave rimossa da questo dispositivo.";
+      }
+    } catch (error) {
+      alert("Non è stato possibile salvare la chiave.");
+    }
+  }
+);
+
+async function updatePrices(force) {
+  if (updatingPrices || storageBlocked) return;
+
+  const apiKey = getApiKey();
+
+  if (!apiKey) {
+    if (force) alert("Imposta prima la chiave API Alpha Vantage.");
+    return;
+  }
+
+  const result = calculate(data.operations);
+
+  if (result.error) {
+    priceStatus.textContent = result.error;
+    return;
+  }
+
+  const now = Date.now();
+
+  const candidates = Object.values(result.positions).filter(
+    function (position) {
+      const info = data.market[position.key];
+
+      return (
+        position.quantity > 0 &&
+        info &&
+        info.symbol &&
+        (force || now - info.lastAttempt >= DAY_MS)
+      );
+    }
+  );
+
+  if (candidates.length === 0) {
+    if (force) {
+      priceStatus.textContent =
+        "Nessun titolo aperto con simbolo associato.";
+    }
+    return;
+  }
+
+  updatingPrices = true;
+
+  const refreshButton = document.getElementById("refreshPrices");
+  refreshButton.disabled = true;
+
+  let updated = 0;
+  let failed = 0;
+  let lastError = "";
+
+  try {
+    for (const position of candidates) {
+      const currentInfo = data.market[position.key];
+      if (!currentInfo || !currentInfo.symbol) continue;
+
+      const symbol = currentInfo.symbol;
+
+      priceStatus.textContent =
+        "Aggiornamento di " + position.name + " (" + symbol + ")…";
+
+      const attemptedMarket = {
+        ...data.market,
+        [position.key]: {
+          ...currentInfo,
+          lastAttempt: Date.now()
+        }
+      };
+
+      if (!saveData({ ...data, market: attemptedMarket })) {
+        failed++;
+        lastError = "Salvataggio locale non riuscito.";
+        break;
+      }
+
+      const requestRevision = revision;
+
+      try {
+        const params = new URLSearchParams({
+          function: "GLOBAL_QUOTE",
+          symbol: symbol,
+          apikey: apiKey
+        });
+
+        const response = await fetch(
+          "https://www.alphavantage.co/query?" + params.toString()
+        );
+
+        if (!response.ok) {
+          throw new Error("Risposta HTTP " + response.status);
+        }
+
+        const json = await response.json();
+        const quote = json["Global Quote"];
+
+        if (
+          !quote ||
+          typeof quote["05. price"] !== "string" ||
+          !quote["05. price"].trim()
+        ) {
+          throw new Error(
+            json.Information ||
+            json.Note ||
+            json["Error Message"] ||
+            "Prezzo non disponibile per " + symbol + "."
+          );
+        }
+
+        const price = Number(quote["05. price"]);
+        const latestDay = String(quote["07. latest trading day"] || "");
+
+        if (!Number.isFinite(price) || price < 0) {
+          throw new Error("Prezzo ricevuto non valido.");
+        }
+
+        // Evita di sovrascrivere modifiche fatte durante la richiesta.
+        if (revision !== requestRevision) {
+          failed++;
+          lastError =
+            "I dati sono cambiati durante l’aggiornamento. Riprova.";
+          continue;
+        }
+
+        const latestInfo = data.market[position.key];
+
+        if (!latestInfo || latestInfo.symbol !== symbol) {
+          continue;
+        }
+
+        const next = {
+          ...data,
+          quotes: {
+            ...data.quotes,
+            [position.key]: price
+          },
+          market: {
+            ...data.market,
+            [position.key]: {
+              ...latestInfo,
+              latestTradingDay: latestDay
+            }
+          }
+        };
+
+        if (!saveData(next)) {
+          failed++;
+          lastError = "Salvataggio locale non riuscito.";
+          break;
+        }
+
+        updated++;
+        render();
+      } catch (error) {
+        failed++;
+        lastError = error.message || "Errore di connessione.";
+
+        if (/limit|rate|frequency/i.test(lastError)) {
+          break;
+        }
+      }
+    }
+  } finally {
+    updatingPrices = false;
+    refreshButton.disabled = false;
+
+    priceStatus.textContent =
+      "Aggiornati: " + updated +
+      " · Non riusciti: " + failed +
+      (lastError ? " · " + lastError : "");
+  }
+}
+
+document.getElementById("refreshPrices").addEventListener(
+  "click",
+  () => updatePrices(true)
+);
+
+setInterval(function () {
+  if (document.visibilityState === "visible") {
+    updatePrices(false);
+  }
+}, 60 * 1000);
+
+document.addEventListener("visibilitychange", function () {
+  if (document.visibilityState === "visible") {
+    updatePrices(false);
+  }
+});
+
+/* =========================
+   AVVIO
+========================= */
+
+render();
+updatePrices(false);
+</script>
+</body>
+</html>
